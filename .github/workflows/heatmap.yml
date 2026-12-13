@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: [heatmap.mjs, .github/workflows/heatmap.yml]
+    paths: [heatmap.mjs, theme.mjs, .github/workflows/heatmap.yml]
 
 permissions:
   contents: write
@@ -24,7 +24,7 @@ jobs:
         run: node heatmap.mjs
       - name: Commit
         run: |
-          git add heatmap-*.svg
+          git add assets/heatmap-*.svg
           git diff --cached --quiet && exit 0
           git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Update heatmap'
           git push

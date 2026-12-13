@@ -1,39 +1,25 @@
-// Draws a contribution heatmap from a Forgejo user's /heatmap API as two SVGs,
-// one for GitHub's light theme and one for dark.
+// Draws a contribution heatmap from a Forgejo user's /heatmap API into
+// assets/heatmap-light.svg and assets/heatmap-dark.svg.
 //   node heatmap.mjs            reads the API with FORGE_TOKEN (read:user scope)
 //   node heatmap.mjs data.json  reads a saved API response instead
-import { readFile, writeFile } from 'node:fs/promises';
+import { readFile, writeFile, mkdir } from 'node:fs/promises';
+import { THEMES, esc, open, close } from './theme.mjs';
 
 const FORGE = process.env.FORGE_URL || 'https://code.openaqw.com';
 const USER = process.env.FORGE_USER || 'Ynnead';
 const ZONE = process.env.HEATMAP_TZ || 'America/New_York';
 const HOST = new URL(FORGE).host;
 
-// GitHub's own graph colours, so the card sits well on the profile in both themes.
-const THEMES = {
-  light: {
-    levels: ['#ebedf0', '#9be9a8', '#40c463', '#30a14e', '#216e39'],
-    text: '#1f2328',
-    muted: '#59636e',
-    border: '#d1d9e0',
-  },
-  dark: {
-    levels: ['#151b23', '#033a16', '#196c2e', '#2ea043', '#56d364'],
-    text: '#f0f6fc',
-    muted: '#9198a1',
-    border: '#3d444d',
-  },
-};
-
-const CELL = 10;
+const CELL = 12;
 const GAP = 3;
 const PITCH = CELL + GAP;
 const WEEKS = 53;
-const LEFT = 44;
-const TOP = 58;
-const WIDTH = LEFT + WEEKS * PITCH - GAP + 20;
-const HEIGHT = TOP + 7 * PITCH - GAP + 40;
-const FONT = '-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;Noto Sans&quot;, Helvetica, Arial, sans-serif';
+const PAD = 24;
+const LEFT = PAD + 28;
+const TOP = 104;
+const WIDTH = LEFT + WEEKS * PITCH - GAP + PAD;
+const LEGEND_Y = TOP + 7 * PITCH + 14;
+const HEIGHT = LEGEND_Y + CELL + PAD;
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 async function load() {
@@ -49,13 +35,15 @@ async function load() {
 
 const dayKey = new Intl.DateTimeFormat('en-CA', { timeZone: ZONE, year: 'numeric', month: '2-digit', day: '2-digit' });
 
-// Calendar days are handled as UTC midnights so stepping by 86400000 never
-// crosses a DST change.
+// Calendar days are handled as UTC midnights so stepping a day never crosses
+// a DST change.
 function utcDay(key) {
   const [y, m, d] = key.split('-').map(Number);
   return new Date(Date.UTC(y, m - 1, d));
 }
 const iso = (date) => date.toISOString().slice(0, 10);
+const num = (n) => n.toLocaleString('en-US');
+const plural = (n, word) => `${num(n)} ${word}${n === 1 ? '' : 's'}`;
 
 function build(rows) {
   const counts = new Map();
@@ -78,6 +66,7 @@ function build(rows) {
   yearAgo.setUTCFullYear(yearAgo.getUTCFullYear() - 1);
   const inYear = days.filter((d) => d.date > yearAgo);
   const total = inYear.reduce((n, d) => n + d.count, 0);
+  const best = Math.max(0, ...inYear.map((d) => d.count));
 
   let longest = 0;
   let run = 0;
@@ -95,26 +84,37 @@ function build(rows) {
   // Quartiles of the active days, the way GitHub picks its four greens.
   const active = days.map((d) => d.count).filter(Boolean).sort((a, b) => a - b);
   const q = [0.25, 0.5, 0.75].map((p) => active[Math.floor(p * (active.length - 1))] || 1);
-  const level = (n) => (n === 0 ? 0 : n <= q[0] ? 1 : n <= q[1] ? 2 : n <= q[2] ? 3 : 4);
+  const level = (n) => (n <= q[0] ? 0 : n <= q[1] ? 1 : n <= q[2] ? 2 : 3);
 
-  return { days, total, longest, current, level, start };
+  return { days, start, total, best, longest, current, level };
 }
-
-const plural = (n, word) => `${n.toLocaleString('en-US')} ${word}${n === 1 ? '' : 's'}`;
 
 function svg(data, theme) {
   const t = THEMES[theme];
-  const { days, total, longest, current, level, start } = data;
-  const out = [];
-  const title = `${plural(total, 'contribution')} on ${HOST} in the last year`;
+  const { days, start, total, best, longest, current, level } = data;
+  const label = `${plural(total, 'contribution')} on ${HOST} in the last year`;
+  const out = open(WIDTH, HEIGHT, label);
+
   out.push(
-    `<svg xmlns="http://www.w3.org/2000/svg" width="${WIDTH}" height="${HEIGHT}" viewBox="0 0 ${WIDTH} ${HEIGHT}" role="img" aria-label="${title}">`,
-    `<title>${title}</title>`,
-    `<rect x="0.5" y="0.5" width="${WIDTH - 1}" height="${HEIGHT - 1}" rx="6" fill="none" stroke="${t.border}"/>`,
-    `<g font-family="${FONT}">`,
-    `<text x="16" y="28" font-size="14" font-weight="600" fill="${t.text}">${title}</text>`,
-    `<text x="${WIDTH - 16}" y="28" font-size="12" fill="${t.muted}" text-anchor="end">Longest streak ${plural(longest, 'day')}, current ${plural(current, 'day')}</text>`,
+    `<rect x="0.5" y="0.5" width="${WIDTH - 1}" height="${HEIGHT - 1}" rx="10" fill="none" stroke="${t.border}"/>`,
+    `<text x="${PAD}" y="${PAD + 28}" fill="${t.text}"><tspan font-size="28" font-weight="700">${num(total)}</tspan><tspan dx="8" font-size="13" fill="${t.muted}">contributions on ${HOST} in the last year</tspan></text>`,
   );
+
+  const tiles = [
+    ['Current streak', plural(current, 'day')],
+    ['Longest streak', plural(longest, 'day')],
+    ['Best day', num(best)],
+  ];
+  const tileW = 116;
+  const tileGap = 8;
+  tiles.forEach(([name, value], i) => {
+    const x = WIDTH - PAD - (tiles.length - i) * tileW - (tiles.length - 1 - i) * tileGap;
+    out.push(
+      `<rect x="${x}" y="${PAD}" width="${tileW}" height="46" rx="8" ${t.panel} stroke="${t.border}"/>`,
+      `<text x="${x + 12}" y="${PAD + 18}" font-size="11" fill="${t.muted}">${name}</text>`,
+      `<text x="${x + 12}" y="${PAD + 37}" font-size="15" font-weight="600" fill="${t.text}">${value}</text>`,
+    );
+  });
 
   // Month names over the first column that starts in that month.
   let lastMonth = -1;
@@ -124,38 +124,39 @@ function svg(data, theme) {
     first.setUTCDate(first.getUTCDate() + w * 7);
     const m = first.getUTCMonth();
     const x = LEFT + w * PITCH;
-    if (m !== lastMonth && first.getUTCDate() <= 7 && x - lastX > 24) {
-      out.push(`<text x="${x}" y="${TOP - 8}" font-size="11" fill="${t.muted}">${MONTHS[m]}</text>`);
+    if (m !== lastMonth && first.getUTCDate() <= 7 && x - lastX > 28) {
+      out.push(`<text x="${x}" y="${TOP - 9}" font-size="11" fill="${t.muted}">${MONTHS[m]}</text>`);
       lastX = x;
     }
     lastMonth = m;
   }
   for (const [row, name] of [[1, 'Mon'], [3, 'Wed'], [5, 'Fri']]) {
-    out.push(`<text x="16" y="${TOP + row * PITCH + 9}" font-size="11" fill="${t.muted}">${name}</text>`);
+    out.push(`<text x="${PAD}" y="${TOP + row * PITCH + 10}" font-size="11" fill="${t.muted}">${name}</text>`);
   }
 
+  const fill = (n) => (n ? `fill="${t.levels[level(n)]}"` : t.empty);
   days.forEach((d, i) => {
     const x = LEFT + Math.floor(i / 7) * PITCH;
     const y = TOP + (i % 7) * PITCH;
-    const label = `${plural(d.count, 'contribution')} on ${iso(d.date)}`;
-    out.push(`<rect x="${x}" y="${y}" width="${CELL}" height="${CELL}" rx="2" fill="${t.levels[level(d.count)]}"><title>${label}</title></rect>`);
+    out.push(`<rect x="${x}" y="${y}" width="${CELL}" height="${CELL}" rx="2.5" ${fill(d.count)}><title>${esc(`${plural(d.count, 'contribution')} on ${iso(d.date)}`)}</title></rect>`);
   });
 
-  const legendY = TOP + 7 * PITCH + 14;
-  const legendX = WIDTH - 20 - 5 * PITCH - 30;
-  out.push(`<text x="${legendX - 6}" y="${legendY + 9}" font-size="11" fill="${t.muted}" text-anchor="end">Less</text>`);
-  t.levels.forEach((c, i) => {
-    out.push(`<rect x="${legendX + i * PITCH}" y="${legendY}" width="${CELL}" height="${CELL}" rx="2" fill="${c}"/>`);
+  out.push(`<text x="${PAD}" y="${LEGEND_Y + 10}" font-size="11" fill="${t.muted}">Pushes, pull requests, issues and releases, including private repos</text>`);
+  const swatches = [t.empty, ...t.levels.map((c) => `fill="${c}"`)];
+  const legendX = WIDTH - PAD - 30 - swatches.length * PITCH;
+  out.push(`<text x="${legendX - 6}" y="${LEGEND_Y + 10}" font-size="11" fill="${t.muted}" text-anchor="end">Less</text>`);
+  swatches.forEach((fill, i) => {
+    out.push(`<rect x="${legendX + i * PITCH}" y="${LEGEND_Y}" width="${CELL}" height="${CELL}" rx="2.5" ${fill}/>`);
   });
-  out.push(`<text x="${legendX + 5 * PITCH + 3}" y="${legendY + 9}" font-size="11" fill="${t.muted}">More</text>`);
-  out.push(`<text x="16" y="${legendY + 9}" font-size="11" fill="${t.muted}">Pushes, pull requests, issues and releases, public and private repos</text>`);
+  out.push(`<text x="${legendX + swatches.length * PITCH + 3}" y="${LEGEND_Y + 10}" font-size="11" fill="${t.muted}">More</text>`);
 
-  out.push('</g>', '</svg>', '');
+  out.push(...close());
   return out.join('\n');
 }
 
 const data = build(await load());
+await mkdir('assets', { recursive: true });
 for (const theme of Object.keys(THEMES)) {
-  await writeFile(`heatmap-${theme}.svg`, svg(data, theme));
+  await writeFile(`assets/heatmap-${theme}.svg`, svg(data, theme));
 }
-console.log(`${data.total} contributions, longest streak ${data.longest}, current ${data.current}`);
+console.log(`${data.total} contributions, longest streak ${data.longest}, current ${data.current}, best day ${data.best}`);
