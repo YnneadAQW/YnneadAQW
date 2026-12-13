@@ -1,25 +1,16 @@
-// Colours and type shared by every image on the profile. GitHub picks the light
-// or dark file through <picture>, so each image is written once per theme.
-// Fills that sit on the page use opacity so they also suit GitHub's dimmed theme.
-export const THEMES = {
-  light: {
-    text: '#1f2328',
-    muted: '#59636e',
-    link: '#0969da',
-    border: '#d1d9e0',
-    panel: 'fill="#f6f8fa"',
-    empty: 'fill="#ebedf0"',
-    levels: ['#9be9a8', '#40c463', '#30a14e', '#216e39'],
-  },
-  dark: {
-    text: '#f0f6fc',
-    muted: '#9198a1',
-    link: '#4493f8',
-    border: '#3d444d',
-    panel: 'fill="#ffffff" fill-opacity="0.04"',
-    empty: 'fill="#ffffff" fill-opacity="0.07"',
-    levels: ['#0e4429', '#006d32', '#26a641', '#39d353'],
-  },
+// Colours and type shared by every image on the profile. Each image carries its
+// own dark background: <picture> follows the browser's colour scheme rather than
+// the GitHub theme, and privacy browsers always report light, so one design has
+// to read on GitHub's light, dark and dimmed pages alike.
+export const T = {
+  bg: '#151b23',
+  text: '#f0f6fc',
+  muted: '#9198a1',
+  link: '#4493f8',
+  border: '#3d444d',
+  panel: 'fill="#ffffff" fill-opacity="0.04"',
+  empty: 'fill="#ffffff" fill-opacity="0.07"',
+  levels: ['#0e4429', '#006d32', '#26a641', '#39d353'],
 };
 
 export const FONT = '-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;Noto Sans&quot;, Helvetica, Arial, sans-serif';

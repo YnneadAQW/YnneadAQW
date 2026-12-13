@@ -1,7 +1,7 @@
-// Writes the project cards and the Ko-fi button in assets/, light and dark, and
-// the README block that links them. Run `node cards.mjs` after editing the list.
+// Writes the project cards and the Ko-fi button in assets/, and the README
+// block that links them. Run `node cards.mjs` after editing the list.
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
-import { THEMES, esc, open, close } from './theme.mjs';
+import { T as t, esc, open, close } from './theme.mjs';
 
 // Colours from GitHub's language list, so the dots match the rest of the site.
 const LANGUAGES = {
@@ -55,11 +55,10 @@ function wrap(text, max = 56) {
   return lines.slice(0, 2);
 }
 
-function card(p, theme) {
-  const t = THEMES[theme];
+function card(p) {
   const out = open(W, H, `${p.name}: ${p.text}`);
   out.push(
-    `<rect x="${M + 0.5}" y="${M + 0.5}" width="${W - 2 * M - 1}" height="${H - 2 * M - 1}" rx="8" fill="none" stroke="${t.border}"/>`,
+    `<rect x="${M + 0.5}" y="${M + 0.5}" width="${W - 2 * M - 1}" height="${H - 2 * M - 1}" rx="8" fill="${t.bg}" stroke="${t.border}"/>`,
     // A notebook for a repo, a globe for a site that has no public source.
     p.slug === 'aq-designer'
       ? `<g fill="none" stroke="${t.muted}" stroke-width="1.3"><circle cx="30" cy="31" r="6.5"/><ellipse cx="30" cy="31" rx="2.7" ry="6.5"/><path d="M23.5 31h13"/></g>`
@@ -86,13 +85,12 @@ function card(p, theme) {
 }
 
 // The cup and heart are the ones on the Closet, Designer and Ravens footers.
-function kofi(theme) {
-  const t = THEMES[theme];
+function kofi() {
   const w = 200;
   const h = 40;
   const out = open(w, h, 'Support me on Ko-fi');
   out.push(
-    `<rect x="0.5" y="0.5" width="${w - 1}" height="${h - 1}" rx="${h / 2}" ${t.panel} stroke="${t.border}"/>`,
+    `<rect x="0.5" y="0.5" width="${w - 1}" height="${h - 1}" rx="${h / 2}" fill="${t.bg}" stroke="${t.border}"/>`,
     `<g transform="translate(16 9) scale(1.25) translate(-2.5 -5)">`,
     `<path d="M4 8h12v6a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z M16 10h1.5a2.5 2.5 0 0 1 0 5H16" fill="none" stroke="${t.text}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>`,
     `<path d="M10 16.4l-2.8-2.7a1.7 1.7 0 0 1 2.4-2.4l.4.4.4-.4a1.7 1.7 0 0 1 2.4 2.4z" fill="#ff5e5b"/>`,
@@ -103,21 +101,19 @@ function kofi(theme) {
   return out.join('\n');
 }
 
-const picture = (base, alt, width) => `<picture><source media="(prefers-color-scheme: dark)" srcset="assets/${base}-dark.svg"><img alt="${esc(alt)}" src="assets/${base}-light.svg" width="${width}"></picture>`;
+const img = (file, alt, width) => `<img alt="${esc(alt)}" src="assets/${file}" width="${width}">`;
 
 // Two cards to a line with nothing between them, so a pair fits the README width.
 function readmeBlock() {
-  const links = PROJECTS.map((p) => `<a href="${p.href}">${picture(`card-${p.slug}`, p.name, '49%')}</a>`);
+  const links = PROJECTS.map((p) => `<a href="${p.href}">${img(`card-${p.slug}.svg`, p.name, '49%')}</a>`);
   const rows = [];
   for (let i = 0; i < links.length; i += 2) rows.push(links.slice(i, i + 2).join(''));
   return rows.join('\n');
 }
 
 await mkdir('assets', { recursive: true });
-for (const theme of Object.keys(THEMES)) {
-  for (const p of PROJECTS) await writeFile(`assets/card-${p.slug}-${theme}.svg`, card(p, theme));
-  await writeFile(`assets/kofi-${theme}.svg`, kofi(theme));
-}
+for (const p of PROJECTS) await writeFile(`assets/card-${p.slug}.svg`, card(p));
+await writeFile('assets/kofi.svg', kofi());
 const readme = await readFile('README.md', 'utf8');
 const start = '<!-- cards: written by cards.mjs -->';
 const end = '<!-- /cards -->';

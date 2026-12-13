@@ -1,9 +1,9 @@
 // Draws a contribution heatmap from a Forgejo user's /heatmap API into
-// assets/heatmap-light.svg and assets/heatmap-dark.svg.
+// assets/heatmap.svg.
 //   node heatmap.mjs            reads the API with FORGE_TOKEN (read:user scope)
 //   node heatmap.mjs data.json  reads a saved API response instead
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
-import { THEMES, esc, open, close } from './theme.mjs';
+import { T as t, esc, open, close } from './theme.mjs';
 
 const FORGE = process.env.FORGE_URL || 'https://code.openaqw.com';
 const USER = process.env.FORGE_USER || 'Ynnead';
@@ -89,14 +89,13 @@ function build(rows) {
   return { days, start, total, best, longest, current, level };
 }
 
-function svg(data, theme) {
-  const t = THEMES[theme];
+function svg(data) {
   const { days, start, total, best, longest, current, level } = data;
   const label = `${plural(total, 'contribution')} on ${HOST} in the last year`;
   const out = open(WIDTH, HEIGHT, label);
 
   out.push(
-    `<rect x="0.5" y="0.5" width="${WIDTH - 1}" height="${HEIGHT - 1}" rx="10" fill="none" stroke="${t.border}"/>`,
+    `<rect x="0.5" y="0.5" width="${WIDTH - 1}" height="${HEIGHT - 1}" rx="10" fill="${t.bg}" stroke="${t.border}"/>`,
     `<text x="${PAD}" y="${PAD + 28}" fill="${t.text}"><tspan font-size="28" font-weight="700">${num(total)}</tspan><tspan dx="8" font-size="13" fill="${t.muted}">contributions on ${HOST} in the last year</tspan></text>`,
   );
 
@@ -156,7 +155,5 @@ function svg(data, theme) {
 
 const data = build(await load());
 await mkdir('assets', { recursive: true });
-for (const theme of Object.keys(THEMES)) {
-  await writeFile(`assets/heatmap-${theme}.svg`, svg(data, theme));
-}
+await writeFile('assets/heatmap.svg', svg(data));
 console.log(`${data.total} contributions, longest streak ${data.longest}, current ${data.current}, best day ${data.best}`);
