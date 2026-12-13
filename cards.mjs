@@ -17,7 +17,7 @@ const PROJECTS = [
   { slug: 'aq-closet', href: `${FORGE}/aq-closet`,
     name: 'AQ Closet', lang: 'JavaScript', site: 'aqcloset.com',
     text: "Outfit builder for AdventureQuest Worlds, drawn with the game's own art." },
-  { slug: 'aq-designer', href: 'https://aqdesigner.com',
+  { slug: 'aq-designer', href: `${FORGE}/aq-designer`,
     name: 'AQ Designer', lang: 'JavaScript', site: 'aqdesigner.com',
     text: 'House builder for AdventureQuest Worlds. Plan a house before buying the items.' },
   { slug: 'aqw-ruffle-linux', href: `${FORGE}/aqw-ruffle-linux`,
@@ -59,10 +59,7 @@ function card(p) {
   const out = open(W, H, `${p.name}: ${p.text}`);
   out.push(
     `<rect x="${M + 0.5}" y="${M + 0.5}" width="${W - 2 * M - 1}" height="${H - 2 * M - 1}" rx="8" fill="${t.bg}" stroke="${t.border}"/>`,
-    // A notebook for a repo, a globe for a site that has no public source.
-    p.slug === 'aq-designer'
-      ? `<g fill="none" stroke="${t.muted}" stroke-width="1.3"><circle cx="30" cy="31" r="6.5"/><ellipse cx="30" cy="31" rx="2.7" ry="6.5"/><path d="M23.5 31h13"/></g>`
-      : `<g fill="none" stroke="${t.muted}" stroke-width="1.3" stroke-linejoin="round"><rect x="24" y="24.5" width="12" height="14" rx="1.5"/><path d="M27 24.5v14"/></g>`,
+    `<g fill="none" stroke="${t.muted}" stroke-width="1.3" stroke-linejoin="round"><rect x="24" y="24.5" width="12" height="14" rx="1.5"/><path d="M27 24.5v14"/></g>`,
     `<text x="44" y="36" font-size="14" font-weight="600" fill="${t.link}">${esc(p.name)}</text>`,
   );
   wrap(p.text).forEach((line, i) => {

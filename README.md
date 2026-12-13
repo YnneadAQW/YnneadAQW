@@ -7,7 +7,7 @@ I make tools and sites for AdventureQuest Worlds and send fixes to [Ruffle](http
 #### Projects
 
 <!-- cards: written by cards.mjs -->
-<a href="https://code.openaqw.com/OpenAQW/aq-closet"><img alt="AQ Closet" src="assets/card-aq-closet.svg" width="49%"></a><a href="https://aqdesigner.com"><img alt="AQ Designer" src="assets/card-aq-designer.svg" width="49%"></a>
+<a href="https://code.openaqw.com/OpenAQW/aq-closet"><img alt="AQ Closet" src="assets/card-aq-closet.svg" width="49%"></a><a href="https://code.openaqw.com/OpenAQW/aq-designer"><img alt="AQ Designer" src="assets/card-aq-designer.svg" width="49%"></a>
 <a href="https://code.openaqw.com/OpenAQW/aqw-ruffle-linux"><img alt="AQW for Linux and Steam Deck" src="assets/card-aqw-ruffle-linux.svg" width="49%"></a><a href="https://code.openaqw.com/OpenAQW/aqw-ruffle-patches"><img alt="aqw-ruffle-patches" src="assets/card-aqw-ruffle-patches.svg" width="49%"></a>
 <a href="https://code.openaqw.com/OpenAQW/ruffle-upstream"><img alt="ruffle-upstream" src="assets/card-ruffle-upstream.svg" width="49%"></a><a href="https://code.openaqw.com/OpenAQW/visual-search"><img alt="visual-search" src="assets/card-visual-search.svg" width="49%"></a>
 <a href="https://code.openaqw.com/OpenAQW/charbot-core"><img alt="charbot-core" src="assets/card-charbot-core.svg" width="49%"></a><a href="https://code.openaqw.com/OpenAQW/ravens-website"><img alt="Ravens" src="assets/card-ravens.svg" width="49%"></a>
