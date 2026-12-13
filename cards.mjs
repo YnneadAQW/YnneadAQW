@@ -1,85 +1,44 @@
-// Writes the project cards and the Ko-fi button in assets/, and the README
-// block that links them. Run `node cards.mjs` after editing the list.
+// Writes the README's project table and the images it uses (repo icon, Ko-fi
+// button). Run `node cards.mjs` after editing the list.
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { T as t, esc, open, close } from './theme.mjs';
-
-// Colours from GitHub's language list, so the dots match the rest of the site.
-const LANGUAGES = {
-  JavaScript: '#f1e05a',
-  Python: '#3572A5',
-  Rust: '#dea584',
-  Markdown: '#083fa1',
-};
 
 const FORGE = 'https://code.openaqw.com/OpenAQW';
 
 const PROJECTS = [
-  { slug: 'aq-closet', href: `${FORGE}/aq-closet`,
+  { href: `${FORGE}/aq-closet`,
     name: 'AQ Closet', lang: 'JavaScript', site: 'aqcloset.com',
     text: "Outfit builder for AdventureQuest Worlds, drawn with the game's own art." },
-  { slug: 'aq-designer', href: `${FORGE}/aq-designer`,
+  { href: `${FORGE}/aq-designer`,
     name: 'AQ Designer', lang: 'JavaScript', site: 'aqdesigner.com',
     text: 'House builder for AdventureQuest Worlds. Plan a house before buying the items.' },
-  { slug: 'aqw-ruffle-linux', href: `${FORGE}/aqw-ruffle-linux`,
+  { href: `${FORGE}/aqw-ruffle-linux`,
     name: 'AQW for Linux and Steam Deck', lang: 'Rust',
     text: 'AdventureQuest Worlds as a desktop app for Linux and the Steam Deck, on my patched Ruffle.' },
-  { slug: 'aqw-ruffle-patches', href: `${FORGE}/aqw-ruffle-patches`,
+  { href: `${FORGE}/aqw-ruffle-patches`,
     name: 'aqw-ruffle-patches', lang: 'Rust',
     text: 'The Ruffle patches that make AQW run well in the browser, with notes and test SWFs.' },
-  { slug: 'ruffle-upstream', href: `${FORGE}/ruffle-upstream`,
+  { href: `${FORGE}/ruffle-upstream`,
     name: 'ruffle-upstream', lang: 'Markdown',
     text: "What AQW still needs from official Ruffle, and the fixes I've sent there." },
-  { slug: 'visual-search', href: `${FORGE}/visual-search`,
+  { href: `${FORGE}/visual-search`,
     name: 'visual-search', lang: 'Python',
     text: 'Finds AQW items by how they look, using CLIP image embeddings.' },
-  { slug: 'charbot-core', href: `${FORGE}/charbot-core`,
+  { href: `${FORGE}/charbot-core`,
     name: 'charbot-core', lang: 'Python',
     text: "Frame pipeline and encoders behind the Closet's animated character renders." },
-  { slug: 'ravens', href: `${FORGE}/ravens-website`,
+  { href: `${FORGE}/ravens-website`,
     name: 'Ravens', lang: 'JavaScript', site: 'ravensaqw.com',
     text: "My guild's website and the command wiki for its Discord bot." },
 ];
 
-const W = 420;
-const H = 128;
-const M = 6;
-
-// SVG text doesn't wrap; about 56 characters fit a line at 12px in this width.
-function wrap(text, max = 56) {
-  const lines = [''];
-  for (const word of text.split(' ')) {
-    const line = lines[lines.length - 1];
-    if (line && line.length + word.length + 1 > max) lines.push(word);
-    else lines[lines.length - 1] = line ? `${line} ${word}` : word;
-  }
-  return lines.slice(0, 2);
-}
-
-function card(p) {
-  const out = open(W, H, `${p.name}: ${p.text}`);
-  out.push(
-    `<rect x="${M + 0.5}" y="${M + 0.5}" width="${W - 2 * M - 1}" height="${H - 2 * M - 1}" rx="8" fill="${t.bg}" stroke="${t.border}"/>`,
-    `<g fill="none" stroke="${t.muted}" stroke-width="1.3" stroke-linejoin="round"><rect x="24" y="24.5" width="12" height="14" rx="1.5"/><path d="M27 24.5v14"/></g>`,
-    `<text x="44" y="36" font-size="14" font-weight="600" fill="${t.link}">${esc(p.name)}</text>`,
-  );
-  wrap(p.text).forEach((line, i) => {
-    out.push(`<text x="24" y="${62 + i * 18}" font-size="12" fill="${t.muted}">${esc(line)}</text>`);
-  });
-  const foot = H - M - 18;
-  out.push(
-    `<circle cx="30" cy="${foot - 4}" r="6" fill="${LANGUAGES[p.lang]}"/>`,
-    `<text x="42" y="${foot}" font-size="12" fill="${t.muted}">${p.lang}</text>`,
-  );
-  if (p.site) {
-    const x = 42 + p.lang.length * 7 + 18;
-    out.push(
-      `<g fill="none" stroke="${t.muted}" stroke-width="1.2" stroke-linecap="round"><path d="M${x + 5} ${foot - 2}l3-3m-1.5 0h1.5v1.5"/><path d="M${x + 6} ${foot - 7}h-4a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1v-4"/></g>`,
-      `<text x="${x + 14}" y="${foot}" font-size="12" fill="${t.muted}">${esc(p.site)}</text>`,
-    );
-  }
-  out.push(...close());
-  return out.join('\n');
-}
+// Matches the notebook GitHub draws beside a repo name; the grey reads on light and dark pages.
+const REPO_ICON = [
+  '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16">',
+  '<g fill="none" stroke="#8b949e" stroke-width="1.3" stroke-linejoin="round"><rect x="2.5" y="1.5" width="11" height="13" rx="1.5"/><path d="M5.5 1.5v13"/></g>',
+  '</svg>',
+  '',
+].join('\n');
 
 // The cup and heart are the ones on the Closet, Designer and Ravens footers.
 function kofi() {
@@ -98,18 +57,31 @@ function kofi() {
   return out.join('\n');
 }
 
-const img = (file, alt, width) => `<img alt="${esc(alt)}" src="assets/${file}" width="${width}">`;
+// Real text and links in a two-column table, so the names and sites are the
+// only links and the descriptions can be selected. GitHub ignores CSS here, and
+// a blank line would end the HTML block.
+function cell(p) {
+  const foot = p.site ? `${p.lang} · <a href="https://${p.site}">${esc(p.site)}</a>` : p.lang;
+  return [
+    '<td width="50%" valign="top">',
+    `<a href="${p.href}"><img src="assets/repo.svg" width="16" height="16" alt=""> <b>${esc(p.name)}</b></a>`,
+    `<p>${esc(p.text)}</p>`,
+    `<sub>${foot}</sub>`,
+    '</td>',
+  ];
+}
 
-// Two cards to a line with nothing between them, so a pair fits the README width.
 function readmeBlock() {
-  const links = PROJECTS.map((p) => `<a href="${p.href}">${img(`card-${p.slug}.svg`, p.name, '49%')}</a>`);
-  const rows = [];
-  for (let i = 0; i < links.length; i += 2) rows.push(links.slice(i, i + 2).join(''));
-  return rows.join('\n');
+  const out = ['<table>'];
+  for (let i = 0; i < PROJECTS.length; i += 2) {
+    out.push('<tr>', ...PROJECTS.slice(i, i + 2).flatMap(cell), '</tr>');
+  }
+  out.push('</table>');
+  return out.join('\n');
 }
 
 await mkdir('assets', { recursive: true });
-for (const p of PROJECTS) await writeFile(`assets/card-${p.slug}.svg`, card(p));
+await writeFile('assets/repo.svg', REPO_ICON);
 await writeFile('assets/kofi.svg', kofi());
 const readme = await readFile('README.md', 'utf8');
 const start = '<!-- cards: written by cards.mjs -->';
